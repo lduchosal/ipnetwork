@@ -3,13 +3,27 @@ name: Release
 on:
   release:
     types: [published]
+  # Re-publish an existing release to NuGet only (the other jobs run on release events only).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to publish to NuGet (e.g. 5.0.2)'
+        required: true
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 jobs:
   nuget:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # gh release upload
+      id-token: write   # NuGet Trusted Publishing (OIDC)
 
     steps:
     - uses: actions/checkout@v4
+      with:
+        ref: ${{ env.TAG }}
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
@@ -24,11 +38,11 @@ jobs:
       run: dotnet restore ./src --verbosity m
 
     - name: Build
-      run: dotnet build ./src -c Release /p:Version=${{ github.event.release.tag_name }} /p:PackageVersion=${{ github.event.release.tag_name }} --no-restore
+      run: dotnet build ./src -c Release /p:Version=${{ env.TAG }} /p:PackageVersion=${{ env.TAG }} --no-restore
 
     - name: Test with coverage
       run: |
-        dotnet build ./src/TestProject/TestProject.csproj -c Debug /p:Version=${{ github.event.release.tag_name }}
+        dotnet build ./src/TestProject/TestProject.csproj -c Debug /p:Version=${{ env.TAG }}
         coverlet src/TestProject/bin/Debug/net10.0/TestProject.dll \
           --target dotnet \
           --targetargs "src/TestProject/bin/Debug/net10.0/TestProject.dll" \
@@ -36,17 +50,26 @@ jobs:
           --output src/TestProject/TestResults/coverage.opencover.xml
 
     - name: Pack
-      run: dotnet pack src/System.Net.IPNetwork -c Release /p:PackageVersion=${{ github.event.release.tag_name }} --no-build
+      run: dotnet pack src/System.Net.IPNetwork -c Release /p:PackageVersion=${{ env.TAG }} --no-build
 
     - name: Upload nupkg to GitHub Release
-      run: gh release upload "${{ github.event.release.tag_name }}" src/System.Net.IPNetwork/bin/Release/*.nupkg --clobber
+      run: gh release upload "${{ env.TAG }}" src/System.Net.IPNetwork/bin/Release/*.nupkg --clobber
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+    # Trusted Publishing: exchange the GitHub OIDC token for a short-lived NuGet API key.
+    # Requires a trusted publishing policy on nuget.org for lduchosal/ipnetwork, workflow release.yml.
+    - name: NuGet login
+      id: nuget-login
+      uses: NuGet/login@v1
+      with:
+        user: lduchosal
+
     - name: Push to NuGet
-      run: dotnet nuget push src/System.Net.IPNetwork/bin/Release/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+      run: dotnet nuget push src/System.Net.IPNetwork/bin/Release/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate
 
   native-binaries:
+    if: github.event_name == 'release'
     strategy:
       matrix:
         include:
@@ -165,6 +188,7 @@ jobs:
           -f sha="$SHA"
 
   chocolatey:
+    if: github.event_name == 'release'
     runs-on: windows-latest
 
     steps:
