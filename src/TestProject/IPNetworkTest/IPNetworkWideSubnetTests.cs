@@ -71,6 +71,54 @@ public class IPNetworkWideSubnetTests
     }
 
     /// <summary>
+    ///     Tests that WideSubnet contains all the networks, also when one of them contains the others.
+    /// </summary>
+    /// <param name="networks">Networks to widen.</param>
+    /// <param name="expected">Expected network.</param>
+    [TestMethod]
+    [DataRow("10.0.0.0/24, 10.0.0.0/8, 10.1.0.0/24", "10.0.0.0/8")]
+    [DataRow("10.0.0.0/8, 10.0.0.0/24", "10.0.0.0/8")]
+    [DataRow("10.0.0.0/30, 10.0.0.4/30", "10.0.0.0/29")]
+    [DataRow("2001:db8::/64, 2001:db8::/32, 2001:db8:1::/64", "2001:db8::/32")]
+    public void WideSubnetNested(string networks, string expected)
+    {
+        IPNetwork2[] ipns = networks.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries).Select(IPNetwork2.Parse).ToArray();
+
+        var ipnetwork = IPNetwork2.WideSubnet(ipns);
+        Assert.AreEqual(expected, ipnetwork.ToString(), "ipnetwork");
+    }
+
+    /// <summary>
+    ///     Tests that WideSubnet skips null networks, wherever they are.
+    /// </summary>
+    [TestMethod]
+    public void WideSubnetSkipsNull()
+    {
+        IPNetwork2[] ipns = [null!, IPNetwork2.Parse("10.0.0.0/24"), null!, IPNetwork2.Parse("10.0.1.0/24")];
+
+        var ipnetwork = IPNetwork2.WideSubnet(ipns);
+        Assert.AreEqual("10.0.0.0/23", ipnetwork.ToString(), "ipnetwork");
+    }
+
+    /// <summary>
+    ///     Tests WideSubnet with a start and an end address.
+    /// </summary>
+    /// <param name="start">Start address.</param>
+    /// <param name="end">End address.</param>
+    /// <param name="expected">Expected network.</param>
+    [TestMethod]
+    [DataRow("192.168.1.45", "192.168.1.65", "192.168.1.0/25")]
+    [DataRow("192.168.1.45", "192.168.1.45", "192.168.1.45/32")]
+    [DataRow("2001:db8::1", "2001:db8::2", "2001:db8::/126")]
+    [DataRow("2001:db8::1", "2001:db8::1", "2001:db8::1/128")]
+    [DataRow("::", "ffff::", "::/0")]
+    public void WideSubnetStartEnd(string start, string end, string expected)
+    {
+        var ipnetwork = IPNetwork2.WideSubnet(start, end);
+        Assert.AreEqual(expected, ipnetwork.ToString(), "ipnetwork");
+    }
+
+    /// <summary>
     ///     Tests WideSubnet with null input to ensure it throws ArgumentNullException.
     /// </summary>
     [TestMethod]
