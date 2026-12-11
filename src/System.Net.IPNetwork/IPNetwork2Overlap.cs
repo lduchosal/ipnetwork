@@ -23,11 +23,18 @@ public sealed partial class IPNetwork2
             throw new ArgumentNullException(nameof(network2));
         }
 
-        BigInteger uintNetwork = this.InternalNetwork;
-        BigInteger uintBroadcast = this.InternalBroadcast;
+        Snapshot snapshot = this.state;
+        Snapshot other = network2.state;
+        if (snapshot.Family != other.Family)
+        {
+            return false;
+        }
 
-        BigInteger uintFirst = network2.InternalNetwork;
-        BigInteger uintLast = network2.InternalBroadcast;
+        BigInteger uintNetwork = snapshot.Network;
+        BigInteger uintBroadcast = snapshot.Broadcast;
+
+        BigInteger uintFirst = other.Network;
+        BigInteger uintLast = other.Broadcast;
 
         bool overlap =
             (uintFirst >= uintNetwork && uintFirst <= uintBroadcast)

@@ -21,6 +21,8 @@ public class ContainsUnitTest
     [DataRow("192.168.0.1/16", "192.168.1.1/24", true)]
     [DataRow("192.168.0.1/16", "10.10.10.0/24", false)]
     [DataRow("192.168.1.1/24", "192.168.0.0/16", false)]
+    [DataRow("0.0.0.0/0", "::1/128", false)]
+    [DataRow("::/0", "10.0.0.1/32", false)]
     public void TestContainsNetwork(string network1, string networkOrAddress, bool expected)
     {
         var ipnetwork = IPNetwork2.Parse(network1);

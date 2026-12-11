@@ -54,10 +54,15 @@ public sealed partial class IPNetwork2
         }
 
         Snapshot snapshot = this.state;
+        Snapshot other = contains.state;
+        if (snapshot.Family != other.Family)
+        {
+            return false;
+        }
+
         BigInteger uintNetwork = snapshot.Network;
         BigInteger uintBroadcast = snapshot.Broadcast;
 
-        Snapshot other = contains.state;
         BigInteger uintFirst = other.Network;
         BigInteger uintLast = other.Broadcast;
 
