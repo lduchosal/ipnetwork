@@ -52,7 +52,7 @@ public sealed partial class IPNetwork2
         IPNetwork2 ipnetwork;
 
         // ReSharper disable once ConditionIsAlwaysTrueOrFalse
-        for (byte cidr = 32; ; cidr--)
+        for (byte cidr = startIP.AddressFamily == AddressFamily.InterNetworkV6 ? (byte)128 : (byte)32; ; cidr--)
         {
             var wideSubnet = Parse(start, cidr);
             if (wideSubnet.Contains(endIP))
@@ -141,11 +141,9 @@ public sealed partial class IPNetwork2
         IPNetwork2 nnin0 = nnin[0];
         BigInteger uintNnin0 = nnin0.InternalIpAddress;
 
-        IPNetwork2 nninX = nnin[nnin.Length - 1];
-        IPAddress ipaddressX = nninX.Last;
-
-        AddressFamily family = ipnetworks[0].AddressFamily;
-        foreach (IPNetwork2 ipnx in ipnetworks)
+        AddressFamily family = nnin0.AddressFamily;
+        BigInteger broadcast = nnin0.InternalBroadcast;
+        foreach (IPNetwork2 ipnx in nnin)
         {
             if (ipnx.AddressFamily != family)
             {
@@ -156,6 +154,9 @@ public sealed partial class IPNetwork2
                 ipnetwork = null;
                 return false;
             }
+
+            // the networks can be nested, the last one does not always end last
+            broadcast = BigInteger.Max(broadcast, ipnx.InternalBroadcast);
         }
 
         IPNetwork2 ipn;
@@ -163,7 +164,7 @@ public sealed partial class IPNetwork2
         for (byte cidr = nnin0.Cidr; ; cidr--)
         {
             var wideSubnet = new IPNetwork2(uintNnin0, family, cidr);
-            if (wideSubnet.Contains(ipaddressX))
+            if (wideSubnet.InternalBroadcast >= broadcast)
             {
                 ipn = wideSubnet;
                 break;
