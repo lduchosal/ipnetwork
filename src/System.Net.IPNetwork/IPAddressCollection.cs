@@ -39,18 +39,9 @@ public class IPAddressCollection : IEnumerable<IPAddress>, IEnumerator<IPAddress
     {
         get
         {
-            BigInteger count = this.ipnetwork.Total;
-            if (this.filter == Filter.Usable)
-            {
-                count -= 2;
-            }
-
-            if (count < 0)
-            {
-                count = 0;
-            }
-
-            return count;
+            return this.filter == Filter.Usable
+                ? this.ipnetwork.Usable
+                : this.ipnetwork.Total;
         }
     }
 
@@ -75,7 +66,7 @@ public class IPAddressCollection : IEnumerable<IPAddress>, IEnumerator<IPAddress
             BigInteger index = i;
             if (this.filter == Filter.Usable)
             {
-                index++;
+                index += IPNetwork2.ToBigInteger(this.ipnetwork.FirstUsable) - this.ipnetwork.InternalNetwork;
             }
 
             return ipn[index].Network;
