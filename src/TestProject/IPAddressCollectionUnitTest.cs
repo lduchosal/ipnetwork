@@ -50,7 +50,9 @@ public class IPAddressCollectionUnitTest
     {
         var ipn = IPNetwork2.Parse("192.168.1.0/31");
         using IPAddressCollection ips = ipn.ListIPAddress(Filter.Usable);
-        Assert.AreEqual(0, ips.Count, "Count");
+        Assert.AreEqual(2, ips.Count, "Count");
+        Assert.AreEqual("192.168.1.0", ips[0].ToString(), "0");
+        Assert.AreEqual("192.168.1.1", ips[1].ToString(), "1");
     }
 
     /// <summary>
@@ -61,7 +63,42 @@ public class IPAddressCollectionUnitTest
     {
         var ipn = IPNetwork2.Parse("192.168.1.0/32");
         using IPAddressCollection ips = ipn.ListIPAddress(Filter.Usable);
-        Assert.AreEqual(0, ips.Count, "Count");
+        Assert.AreEqual(1, ips.Count, "Count");
+        Assert.AreEqual("192.168.1.0", ips[0].ToString(), "0");
+    }
+
+    /// <summary>
+    /// The usable addresses match Usable, FirstUsable and LastUsable of the network.
+    /// </summary>
+    [TestMethod]
+    [DataRow("0.0.0.0/0")]
+    [DataRow("192.168.1.0/24")]
+    [DataRow("192.168.1.0/30")]
+    [DataRow("192.168.1.0/31")]
+    [DataRow("192.168.1.0/32")]
+    [DataRow("::/0")]
+    [DataRow("2001:db8::/64")]
+    [DataRow("2001:db8::/126")]
+    [DataRow("2001:db8::/127")]
+    [DataRow("2001:db8::1/128")]
+    public void Test_Usable_MatchesNetwork(string network)
+    {
+        var ipn = IPNetwork2.Parse(network);
+        using IPAddressCollection ips = ipn.ListIPAddress(Filter.Usable);
+        Assert.AreEqual(ipn.Usable, ips.Count, "Count");
+        Assert.AreEqual(ipn.FirstUsable, ips[0], "First");
+        Assert.AreEqual(ipn.LastUsable, ips[ips.Count - 1], "Last");
+    }
+
+    /// <summary>
+    /// Test.
+    /// </summary>
+    [TestMethod]
+    public void Test_Usable_EnumerateIPv6()
+    {
+        var ipn = IPNetwork2.Parse("2001:db8::/126");
+        string[] ips = ipn.ListIPAddress(Filter.Usable).Select(ip => ip.ToString()).ToArray();
+        CollectionAssert.AreEqual(new[] { "2001:db8::", "2001:db8::1", "2001:db8::2", "2001:db8::3" }, ips);
     }
 
     /// <summary>
